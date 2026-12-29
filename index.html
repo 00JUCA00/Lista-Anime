@@ -1,83 +1,81 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi Ranking & Watchlist</title>
-  <style>
-    :root{--bg:#0b0d14;--s:#131724;--s2:#1b2133;--t:#eef2ff;--m:#9aa4bf;--b:rgba(255,255,255,.12);--a:#8b5cf6}
-    *{box-sizing:border-box} body{margin:0;padding:14px 12px 72px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--t)}
-    .app{max-width:760px;margin:0 auto} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    header{justify-content:space-between;margin-bottom:12px} h1{margin:0;font-size:1.25rem}
-    input,select,textarea,button{background:var(--s);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:9px 10px;font-size:.9rem}
-    .btn{background:var(--a);border:0;font-weight:600;cursor:pointer} .ghost{background:var(--s2);cursor:pointer}
-    .grid{display:grid;gap:8px;margin-top:10px} .card{background:var(--s);border:1px solid var(--b);border-left:5px solid var(--a);border-radius:12px;padding:12px}
-    .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0} .chip{border-radius:999px;padding:5px 10px;font-size:.8rem;cursor:pointer}
-    .on{background:rgba(139,92,246,.28);border-color:var(--a)} .panel{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:12px;margin-top:10px}
-    .crit{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px} .crit label{font-size:.75rem;color:var(--m);display:flex;flex-direction:column;gap:3px}
-    .hidden{display:none}
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Ranking & Watchlist</title>
+<style>
+:root{--bg:#0b0d14;--s:#131724;--s2:#1b2133;--t:#eef2ff;--m:#9aa4bf;--b:#ffffff1f;--a:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;padding:14px 12px 70px;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--t)}
+.app{max-width:760px;margin:0 auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h1{margin:0;font-size:1.25rem}input,select,textarea,button{background:var(--s);color:var(--t);border:1px solid var(--b);border-radius:9px;padding:8px 10px}
+.btn{background:var(--a);border:0;font-weight:600;cursor:pointer}.ghost{background:var(--s2);cursor:pointer}
+.card{background:var(--s);border:1px solid var(--b);border-left:5px solid var(--a);border-radius:11px;padding:11px;margin-top:9px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chip{border-radius:999px;padding:5px 10px;font-size:.8rem;cursor:pointer}
+.on{background:#8b5cf647;border-color:var(--a)}.panel{background:var(--s);border:1px solid var(--b);border-radius:11px;padding:11px;margin-top:9px}
+.crit{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.crit label{font-size:.72rem;color:var(--m);display:flex;flex-direction:column;gap:2px}
+.hide{display:none}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header class="row">
-      <h1>Mi Ranking &amp; Watchlist</h1>
-      <div class="row">
-        <button class="btn" id="newBtn" type="button">+ Nuevo</button>
-        <button class="ghost" id="expBtn" type="button">JSON</button>
-        <button class="ghost" id="impBtn" type="button">Importar</button>
-      </div>
-    </header>
+<div class="app">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h1>Mi Ranking &amp; Watchlist</h1>
     <div class="row">
-      <input id="q" type="search" placeholder="Buscar..." style="flex:1;min-width:160px" />
-      <select id="tier"><option value="all">Todos</option><option value="p">9.5–10</option><option value="r">9.0–9.4</option><option value="b">8.0–8.9</option><option value="g">7.0–7.9</option><option value="y">6.0–6.9</option><option value="f">&le;5.9</option></select>
+      <button class="btn" id="newBtn" type="button">+ Nuevo</button>
+      <button class="ghost" id="expBtn" type="button">JSON</button>
+      <button class="ghost" id="impBtn" type="button">Importar</button>
     </div>
-    <div class="chips" id="chips">
-      <button class="chip on" data-f="all" type="button">Todos</button>
-      <button class="chip" data-f="op" type="button">OP</button>
-      <button class="chip" data-f="ed" type="button">ED</button>
-      <button class="chip" id="themesBtn" type="button">Temas</button>
-    </div>
-    <div class="panel hidden" id="themesBox"></div>
-    <div class="panel hidden" id="editor"></div>
-    <div class="grid" id="list"></div>
   </div>
-  <script>
-    const K1="lista_anime_ranking_v1", K2="lista_anime_v1";
-    const KEYS=["lista_anime_full_v1",K1,K2];
-    const CRITS=["Historia","Animación","Personajes","Banda sonora","Final"];
-    let items=load(), f="all", q="", tier="all", editId=null, showThemes=false;
-    function load(){for(const k of KEYS){try{const d=JSON.parse(localStorage.getItem(k)||"null");if(Array.isArray(d)&&d.length)return d.map(norm);}catch(_){}}return[norm({id:"1",title:"Ejemplo",score:8.5,op:true,ed:false,c:[4,4,4,4,4],note:""})];}
-    function norm(x){const c=Array.isArray(x.c)&&x.c.length===5?x.c.map(n=>clamp(n,1,5)):[3,3,3,3,3];return{id:String(x.id||Date.now()+Math.random()),title:String(x.title||"Sin título"),score:clamp(x.score??8,0,10),op:!!x.op,ed:!!x.ed,c,note:String(x.note||"")};}
-    const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
-    const save=()=>KEYS.forEach(k=>{try{localStorage.setItem(k,JSON.stringify(items));}catch(_){}});
-    const col=s=>s>=9.5?"#a855f7":s>=9?"#ef4444":s>=8?"#38bdf8":s>=7?"#22c55e":s>=6?"#eab308":"#7f1d1d";
-    const tk=s=>s>=9.5?"p":s>=9?"r":s>=8?"b":s>=7?"g":s>=6?"y":"f";
-    const esc=t=>String(t).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-    function render(){
-      const out=items.filter(x=>(!q||x.title.toLowerCase().includes(q))&&(tier==="all"||tk(x.score)===tier)&&(f==="all"||x[f])).sort((a,b)=>b.score-a.score);
-      list.innerHTML=out.map(x=>`<div class="card" style="border-left-color:${col(x.score)}"><div class="row" style="justify-content:space-between"><b>${esc(x.title)}</b><span>${Number(x.score).toFixed(1)}</span></div><div style="font-size:.8rem;color:var(--m);margin-top:4px">${CRITS.map((lbl,i)=>`${lbl[0]}:${x.c[i]}`).join(" · ")}${x.note?` — ${esc(x.note)}`:""}</div><div class="row" style="margin-top:8px"><button class="chip ${x.op?"on":""}" onclick="tog('${x.id}','op')">OP</button><button class="chip ${x.ed?"on":""}" onclick="tog('${x.id}','ed')">ED</button><button class="ghost" onclick="openEdit('${x.id}')">Editar</button><button class="ghost" onclick="delItem('${x.id}')">Borrar</button></div></div>`).join("")||"<p style='color:var(--m)'>Sin resultados.</p>";
-      const th=items.flatMap(x=>[x.op?`${x.title} (OP)`:null,x.ed?`${x.title} (ED)`:null]).filter(Boolean);
-      themesBox.classList.toggle("hidden",!showThemes);
-      themesBox.innerHTML=`<b>Temas marcados:</b> ${th.length?th.map(esc).join(", "):"Ninguno"}`;
-    }
-    window.tog=(id,k)=>{const x=items.find(i=>i.id===id);if(x){x[k]=!x[k];save();render();}};
-    window.delItem=id=>{items=items.filter(i=>i.id!==id);if(editId===id)editId=null;save();render();};
-    window.openEdit=id=>{
-      editId=id;const x=id?items.find(i=>i.id===id):norm({id:String(Date.now()),title:"",score:8.5,c:[3,3,3,3,3]});
-      if(!x)return; editor.classList.remove("hidden");
-      editor.innerHTML=`<div class="row"><input id="eTitle" value="${esc(x.title)}" placeholder="Título" style="flex:1"/><input id="eScore" type="number" step="0.1" min="0" max="10" value="${x.score}" style="width:84px"/></div><div class="crit">${CRITS.map((lbl,i)=>`<label>${lbl}<select class="eC">${[1,2,3,4,5].map(n=>`<option ${x.c[i]===n?"selected":""}>${n}</option>`).join("")}</select></label>`).join("")}</div><textarea id="eNote" rows="2" placeholder="Notas..." style="width:100%;margin-top:8px">${esc(x.note)}</textarea><div class="row" style="margin-top:8px"><button class="btn" id="eSave" type="button">Guardar</button><button class="ghost" id="eCancel" type="button">Cancelar</button></div>`;
-      eSave.onclick=()=>{const t=eTitle.value.trim();if(!t)return;const rec=norm({id:x.id,title:t,score:eScore.value,op:x.op,ed:x.ed,c:[...editor.querySelectorAll(".eC")].map(s=>Number(s.value)),note:eNote.value});const idx=items.findIndex(i=>i.id===x.id);if(idx>=0)items[idx]=rec;else items.unshift(rec);editId=null;editor.classList.add("hidden");save();render();};
-      eCancel.onclick=()=>{editId=null;editor.classList.add("hidden");};
-    };
-    newBtn.onclick=()=>openEdit(null);
-    q.oninput=e=>{q=e.target.value.trim().toLowerCase();render();};
-    tier.onchange=e=>{tier=e.target.value;render();};
-    chips.onclick=e=>{const b=e.target.closest(".chip");if(!b||b.id==="themesBtn")return;f=b.dataset.f;chips.querySelectorAll(".chip[data-f]").forEach(x=>x.classList.toggle("on",x===b));render();};
-    themesBtn.onclick=()=>{showThemes=!showThemes;themesBtn.classList.toggle("on",showThemes);render();};
-    expBtn.onclick=async()=>{const txt=JSON.stringify(items,null,2);try{await navigator.clipboard.writeText(txt);alert("JSON copiado");}catch(_){prompt("Copia tu JSON:",txt);}};
-    impBtn.onclick=()=>{const raw=prompt("Pega tu JSON:");if(!raw)return;try{const d=JSON.parse(raw);if(Array.isArray(d)){items=d.map(norm);save();render();}}catch(_){alert("JSON inválido");}};
-    render();
-  </script>
+  <div class="row">
+    <input id="q" type="search" placeholder="Buscar..." style="flex:1;min-width:150px">
+    <select id="tier"><option value="all">Todos</option><option value="p">9.5–10</option><option value="r">9.0–9.4</option><option value="b">8.0–8.9</option><option value="g">7.0–7.9</option><option value="y">6.0–6.9</option><option value="f">&le;5.9</option></select>
+  </div>
+  <div class="chips" id="chips">
+    <button class="chip on" data-f="all" type="button">Todos</button>
+    <button class="chip" data-f="op" type="button">OP</button>
+    <button class="chip" data-f="ed" type="button">ED</button>
+    <button class="chip" id="themesBtn" type="button">Temas</button>
+  </div>
+  <div class="panel hide" id="themesBox"></div>
+  <div class="panel hide" id="editor"></div>
+  <div id="list"></div>
+</div>
+<script>
+const KEYS=["lista_anime_full_v1","lista_anime_ranking_v1","lista_anime_v1"];
+const CRITS=["Historia","Animación","Personajes","BSO","Final"];
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
+const norm=x=>({id:String(x.id||Date.now()+Math.random()),title:String(x.title||"Sin título"),score:clamp(x.score??8,0,10),op:!!x.op,ed:!!x.ed,c:Array.isArray(x.c)&&x.c.length===5?x.c.map(v=>clamp(v,1,5)):[3,3,3,3,3],note:String(x.note||"")});
+let items=load(),f="all",q="",tier="all",showThemes=false;
+function load(){for(const k of KEYS){try{const d=JSON.parse(localStorage.getItem(k)||"null");if(Array.isArray(d)&&d.length)return d.map(norm)}catch(_){}}return[norm({id:"1",title:"Ejemplo",score:8.5,op:true,c:[4,4,4,4,4]})]}
+const save=()=>KEYS.forEach(k=>{try{localStorage.setItem(k,JSON.stringify(items))}catch(_){}});
+const col=s=>s>=9.5?"#a855f7":s>=9?"#ef4444":s>=8?"#38bdf8":s>=7?"#22c55e":s>=6?"#eab308":"#7f1d1d";
+const tk=s=>s>=9.5?"p":s>=9?"r":s>=8?"b":s>=7?"g":s>=6?"y":"f";
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+function render(){
+  const out=items.filter(x=>(!q||x.title.toLowerCase().includes(q))&&(tier==="all"||tk(x.score)===tier)&&(f==="all"||x[f])).sort((a,b)=>b.score-a.score);
+  list.innerHTML=out.map(x=>`<div class="card" style="border-left-color:${col(x.score)}"><div class="row" style="justify-content:space-between"><b>${esc(x.title)}</b><b>${x.score.toFixed(1)}</b></div><div style="font-size:.78rem;color:var(--m);margin-top:4px">${CRITS.map((l,i)=>`${l[0]}:${x.c[i]}`).join("·")}${x.note?" — "+esc(x.note):""}</div><div class="row" style="margin-top:8px"><button class="chip ${x.op?"on":""}" onclick="tog('${x.id}','op')">OP</button><button class="chip ${x.ed?"on":""}" onclick="tog('${x.id}','ed')">ED</button><button class="ghost" onclick="openEdit('${x.id}')">Editar</button><button class="ghost" onclick="delItem('${x.id}')">Borrar</button></div></div>`).join("")||"<p style='color:var(--m)'>Sin resultados.</p>";
+  const th=items.flatMap(x=>[x.op?`${x.title} (OP)`:null,x.ed?`${x.title} (ED)`:null]).filter(Boolean);
+  themesBox.classList.toggle("hide",!showThemes);
+  themesBox.innerHTML=`<b>Temas:</b> ${th.length?th.map(esc).join(", "):"Ninguno"}`;
+}
+window.tog=(id,k)=>{const x=items.find(i=>i.id===id);if(x){x[k]=!x[k];save();render()}};
+window.delItem=id=>{items=items.filter(i=>i.id!==id);save();render()};
+window.openEdit=id=>{
+  const x=id?items.find(i=>i.id===id):norm({id:String(Date.now()),title:"",score:8.5});
+  if(!x)return;editor.classList.remove("hide");
+  editor.innerHTML=`<div class="row"><input id="eT" value="${esc(x.title)}" placeholder="Título" style="flex:1"><input id="eS" type="number" step="0.1" min="0" max="10" value="${x.score}" style="width:82px"></div><div class="crit">${CRITS.map((l,i)=>`<label>${l}<select class="eC">${[1,2,3,4,5].map(n=>`<option ${x.c[i]===n?"selected":""}>${n}</option>`).join("")}</select></label>`).join("")}</div><textarea id="eN" rows="2" placeholder="Notas..." style="width:100%;margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="eOk" type="button">Guardar</button><button class="ghost" id="eNo" type="button">Cancelar</button></div>`;
+  eN.value=x.note;
+  eOk.onclick=()=>{const t=eT.value.trim();if(!t)return;const rec=norm({id:x.id,title:t,score:eS.value,op:x.op,ed:x.ed,c:[...editor.querySelectorAll(".eC")].map(s=>Number(s.value)),note:eN.value});const i=items.findIndex(v=>v.id===x.id);if(i>=0)items[i]=rec;else items.unshift(rec);editor.classList.add("hide");save();render()};
+  eNo.onclick=()=>editor.classList.add("hide");
+};
+newBtn.onclick=()=>openEdit(null);
+q.oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+tier.onchange=e=>{tier=e.target.value;render()};
+chips.onclick=e=>{const b=e.target.closest(".chip");if(!b||b.id==="themesBtn")return;f=b.dataset.f;chips.querySelectorAll(".chip[data-f]").forEach(x=>x.classList.toggle("on",x===b));render()};
+themesBtn.onclick=()=>{showThemes=!showThemes;themesBtn.classList.toggle("on",showThemes);render()};
+expBtn.onclick=async()=>{const t=JSON.stringify(items,null,2);try{await navigator.clipboard.writeText(t);alert("JSON copiado")}catch(_){prompt("Copia JSON:",t)}};
+impBtn.onclick=()=>{const r=prompt("Pega JSON:");if(!r)return;try{const d=JSON.parse(r);if(Array.isArray(d)){items=d.map(norm);save();render()}}catch(_){alert("JSON inválido")}};
+render();
+</script>
 </body>
 </html>
